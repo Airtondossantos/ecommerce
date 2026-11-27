@@ -1,0 +1,2 @@
+-- Initial schema migration placeholder.
+-- Future ETAPA 2 migrations will create real tables.
