@@ -1,2 +1,2 @@
--- Initial schema migration placeholder.
--- Future ETAPA 2 migrations will create real tables.
+-- Initializes Flyway history for a new database.
+-- Add schema changes in new, versioned migrations; do not edit applied migrations.

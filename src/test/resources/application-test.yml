@@ -4,8 +4,9 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  flyway:
+    schemas: PUBLIC
+    default-schema: PUBLIC
   jpa:
     hibernate:
-      ddl-auto: create-drop
-  flyway:
-    enabled: false
+      ddl-auto: none

@@ -74,8 +74,11 @@ Bootstrap inicial do backend Spring Boot concluido com:
 
 - `pom.xml` com dependencias base (web, jpa, security, flyway, postgresql, validation, openapi, jwt, testes).
 - App principal em `src/main/java/com/ecommerce/platform/EcommerceApplication.java`.
-- Configuracao inicial em `src/main/resources/application.yml`.
-- Migration inicial placeholder em `src/main/resources/db/migration/V1__initial_schema.sql`.
+- Configuracao do Flyway em `src/main/resources/application.yml`, com migrations versionadas em `src/main/resources/db/migration`.
+- Documentacao OpenAPI com metadados em `src/main/java/com/ecommerce/platform/config/OpenApiConfig.java`.
+- Migrations versionadas de loja e dos modulos iniciais em `src/main/resources/db/migration`, incluindo chaves estrangeiras compostas que impedem associacoes entre lojas diferentes em categorias, produtos, carrinhos e pedidos.
+- Entidades JPA de loja, configuracoes, usuarios, papeis, clientes, enderecos e categorias.
+- DTOs de criacao, atualizacao e resposta da loja em `src/main/java/com/ecommerce/platform/store/dto`.
 - Endpoint tecnico de ping em `src/main/java/com/ecommerce/platform/common/api/SystemController.java`.
 - Configuracao de seguranca inicial em `src/main/java/com/ecommerce/platform/security/SecurityConfig.java`.
 - Testes base em `src/test/java/com/ecommerce/platform`.
@@ -152,6 +155,12 @@ mvn spring-boot:run
 - Health tecnico: `GET /api/v1/system/ping`
 - OpenAPI JSON: `GET /v3/api-docs`
 - Swagger UI: `GET /swagger-ui.html`
+
+As migrations devem seguir o formato `V<versao>__<descricao>.sql` (por exemplo,
+`V2__create_store_table.sql`). Depois de aplicada, uma migration nao deve ser alterada;
+crie uma nova versao para cada mudanca no schema.
+
+Cada pedido pode ter no maximo um cupom opcional, pertencente a mesma loja.
 
 ## Roadmap de desenvolvimento
 
