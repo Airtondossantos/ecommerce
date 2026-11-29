@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/test")
-class ValidationTestController {
+public class ValidationTestController {
 
     @PostMapping("/validation")
     String validate(@Valid @RequestBody ValidationRequest request) {

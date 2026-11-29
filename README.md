@@ -23,7 +23,7 @@ Construir um produto de e-commerce profissional, escalavel e de facil manutencao
 - Hibernate
 - Flyway
 - Bean Validation
-- JWT (access + refresh + revogacao)
+- JWT para tokens de acesso, refresh e revogacao
 - JUnit + Mockito
 - Swagger/OpenAPI
 
@@ -80,7 +80,7 @@ Bootstrap inicial do backend Spring Boot concluido com:
 - Entidades JPA de loja, configuracoes, usuarios, papeis, clientes, enderecos e categorias.
 - DTOs de criacao, atualizacao e resposta da loja em `src/main/java/com/ecommerce/platform/store/dto`.
 - Endpoint tecnico de ping em `src/main/java/com/ecommerce/platform/common/api/SystemController.java`.
-- Configuracao de seguranca inicial em `src/main/java/com/ecommerce/platform/security/SecurityConfig.java`.
+- Cadastro e login com senha BCrypt e tokens JWT em `src/main/java/com/ecommerce/platform/security`.
 - Testes base em `src/test/java/com/ecommerce/platform`.
 
 ## Como executar
@@ -140,7 +140,7 @@ set SPRING_PROFILES_ACTIVE=local
 set DB_URL=jdbc:postgresql://localhost:5432/ecommerce
 set DB_USERNAME=postgres
 set DB_PASSWORD=postgres
-set JWT_SECRET=troque-por-um-segredo-forte
+set JWT_SECRET=substitua-por-segredo-aleatorio-de-pelo-menos-32-bytes
 ```
 
 Comandos:
@@ -153,8 +153,78 @@ mvn spring-boot:run
 ## Endpoints iniciais
 
 - Health tecnico: `GET /api/v1/system/ping`
+- Cadastro: `POST /api/v1/auth/register`
+- Login: `POST /api/v1/auth/login`
+- Cadastro de cliente: `POST /api/v1/customer-auth/register`
+- Login de cliente: `POST /api/v1/customer-auth/login`
+- Renovacao de tokens: `POST /api/v1/auth/refresh`
+- Logout: `POST /api/v1/auth/logout`
+- Solicitar redefinicao de senha: `POST /api/v1/auth/password/forgot`
+- Redefinir senha: `POST /api/v1/auth/password/reset`
+- Enderecos do cliente: `/api/v1/customer/addresses`
 - OpenAPI JSON: `GET /v3/api-docs`
 - Swagger UI: `GET /swagger-ui.html`
+
+O cadastro recebe `storeId`, porque o e-mail identifica usuarios dentro de cada loja:
+
+```json
+{
+  "storeId": "UUID_DA_LOJA",
+  "email": "cliente@example.com",
+  "password": "senha-com-no-minimo-8-caracteres",
+  "fullName": "Nome do Cliente"
+}
+```
+
+Clientes podem criar conta usando `storeId`, `email`, `password`, `fullName` e `phone` opcional em
+`/api/v1/customer-auth/register`. A conta e o registro de cliente ficam vinculados a mesma loja; se ja
+houver um cadastro de cliente com o mesmo e-mail, ele e associado a nova conta para preservar seu
+historico. O login de cliente recebe `storeId`, `email` e `password` em
+`/api/v1/customer-auth/login` e retorna access e refresh tokens com perfil `CUSTOMER`. Para encerrar ou
+renovar essa sessao, use os endpoints compartilhados `/api/v1/auth/logout` e `/api/v1/auth/refresh`.
+Clientes autenticados podem listar e cadastrar enderecos em `GET` e `POST /api/v1/customer/addresses`,
+consultar ou atualizar um endereco em `GET` e `PUT /api/v1/customer/addresses/{addressId}`, defini-lo
+como principal em `PUT /api/v1/customer/addresses/{addressId}/default` e removê-lo com
+`DELETE /api/v1/customer/addresses/{addressId}`. O primeiro endereco e definido como principal
+automaticamente; ao remover o principal, o endereco mais recente restante e promovido. As rotas
+retornam `404` para enderecos que nao pertencem ao cliente autenticado.
+
+No login, envie somente `storeId`, `email` e `password`:
+
+```json
+{
+  "storeId": "UUID_DA_LOJA",
+  "email": "cliente@example.com",
+  "password": "senha-do-cadastro"
+}
+```
+
+Cadastro e login retornam um token de acesso Bearer e um refresh token opaco. Envie o access token
+nas requisicoes protegidas como `Authorization: Bearer <accessToken>`. Para renovar o par de tokens,
+envie `{"refreshToken":"..."}` para `/api/v1/auth/refresh`; cada refresh token so pode ser usado uma
+vez e e rotacionado. Reutilizar um refresh token ja rotacionado revoga a sessao inteira. Envie o
+refresh token para `/api/v1/auth/logout` para revogar a sessao. Access tokens expiram conforme
+`JWT_ACCESS_TOKEN_MINUTES` (15 minutos por padrao); refresh tokens expiram conforme
+`JWT_REFRESH_TOKEN_DAYS` (7 dias por padrao). Os refresh tokens sao armazenados no banco somente como
+hash SHA-256. Senhas sao armazenadas como hashes BCrypt e nunca retornadas pela API. O cadastro exige
+uma loja existente e ativa e nao permite atribuir papeis pelo corpo da requisicao.
+O logout revoga todas as sessoes da conta, incluindo access tokens ja emitidos. A redefinicao de
+senha tambem revoga todas as sessoes e exige novo login. Para solicitar a redefinicao, envie
+`storeId` e `email` para `/api/v1/auth/password/forgot`; a resposta e sempre generica para nao revelar
+se a conta existe. Um link de uso unico, valido por 30 minutos, e enviado por e-mail. A pagina indicada
+por `PASSWORD_RESET_URL` deve enviar o token recebido e `newPassword` para `/api/v1/auth/password/reset`.
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` e `MAIL_FROM` para entrega de
+e-mails. Apenas o hash do token de redefinicao e armazenado no banco.
+
+Os perfis disponiveis sao `CUSTOMER`, `STORE_STAFF`, `STORE_MANAGER` e `STORE_ADMIN`. Novos cadastros
+recebem apenas `CUSTOMER`; nao e possivel selecionar perfis no cadastro. `/api/v1/admin/**` exige
+`STORE_ADMIN` e `/api/v1/store/**` exige `STORE_ADMIN`, `STORE_MANAGER` ou `STORE_STAFF`. Um
+`/api/v1/customer/**` exige `CUSTOMER`. Um administrador pode atualizar os perfis de usuarios da propria loja com
+`PUT /api/v1/admin/users/{userId}/roles`, enviando `{"roles":["STORE_STAFF"]}`. Usuarios de outras
+lojas nao podem ser alterados, e a mudanca invalida os access tokens anteriores do usuario alvo.
+Como o cadastro publico nao pode conceder privilegios administrativos, o primeiro usuario
+`STORE_ADMIN` de cada loja deve ser provisionado por um operador confiavel antes de usar a API de
+gerenciamento de usuarios.
 
 As migrations devem seguir o formato `V<versao>__<descricao>.sql` (por exemplo,
 `V2__create_store_table.sql`). Depois de aplicada, uma migration nao deve ser alterada;

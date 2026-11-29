@@ -2,6 +2,7 @@ package com.ecommerce.platform.user;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,6 +57,9 @@ public class User {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(name = "auth_version", nullable = false)
+    private int authVersion;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -116,8 +120,30 @@ public class User {
         return active;
     }
 
+    public int getAuthVersion() {
+        return authVersion;
+    }
+
+    public void invalidateAuthentication() {
+        authVersion++;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        invalidateAuthentication();
+    }
+
     public Set<Role> getRoles() {
-        return roles;
+        return Collections.unmodifiableSet(roles);
+    }
+
+    public void replaceRoles(Set<Role> roles) {
+        Set<Role> replacement = new HashSet<>(roles);
+        if (!this.roles.equals(replacement)) {
+            this.roles.clear();
+            this.roles.addAll(replacement);
+            invalidateAuthentication();
+        }
     }
 
     public Instant getCreatedAt() {

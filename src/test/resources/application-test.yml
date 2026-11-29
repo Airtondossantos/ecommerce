@@ -10,3 +10,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+
+management:
+  health:
+    mail:
+      enabled: false

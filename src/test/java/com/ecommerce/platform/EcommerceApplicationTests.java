@@ -65,7 +65,7 @@ class EcommerceApplicationTests {
 
     @Test
     void flywayShouldApplyInitialMigration() {
-        assertEquals("9", flyway.info().current().getVersion().getVersion());
+        assertEquals("14", flyway.info().current().getVersion().getVersion());
     }
 
     @Test
@@ -73,7 +73,8 @@ class EcommerceApplicationTests {
         Set<String> expectedTables = Set.of(
                 "stores", "store_settings", "roles", "users", "user_roles", "customers", "addresses",
                 "categories", "products", "product_variants", "product_images", "inventory", "stock_movements",
-                "carts", "cart_items", "orders", "order_items", "payments", "shipping", "coupons", "themes", "banners"
+                "carts", "cart_items", "orders", "order_items", "payments", "shipping", "coupons", "themes", "banners",
+                "refresh_tokens", "password_reset_tokens"
         );
 
         Set<String> actualTables = jdbcTemplate.queryForList(
@@ -200,7 +201,7 @@ class EcommerceApplicationTests {
         entityManager.flush();
 
         User user = new User(store, "admin@example.com", "$2a$10$" + "a".repeat(53), "Admin");
-        user.getRoles().add(role);
+        user.replaceRoles(Set.of(role));
         entityManager.persist(user);
 
         Address address = new Address(

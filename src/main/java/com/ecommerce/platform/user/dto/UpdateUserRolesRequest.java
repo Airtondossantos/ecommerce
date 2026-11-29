@@ -1,0 +1,14 @@
+package com.ecommerce.platform.user.dto;
+
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.util.Set;
+
+public record UpdateUserRolesRequest(
+        @NotEmpty
+        @Size(max = 4)
+        Set<@NotBlank @Size(max = 50) String> roles
+) {
+}

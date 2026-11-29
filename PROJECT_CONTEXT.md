@@ -35,7 +35,9 @@ Cada modulo deve manter suas entidades, regras e futuras APIs proximas do domini
 - Flyway controla a evolucao do schema em `src/main/resources/db/migration`.
 - springdoc/OpenAPI disponibiliza a documentacao da API.
 - JUnit e Spring Boot Test cobrem o contexto, migrations e persistencia.
-- JWT esta incluido nas dependencias e configuracoes iniciais; o fluxo completo de autenticacao ainda e trabalho futuro.
+- Autenticacao JWT, refresh/revogacao, recuperacao de senha e autorizacao por perfil estao implementadas no modulo `security`.
+- Cadastro e login de clientes associam a conta autenticada ao registro de cliente dentro da mesma loja.
+- Clientes autenticados podem listar, criar, consultar, atualizar, definir como principal e remover seus enderecos.
 
 ## Modelo de dominio atual
 
@@ -87,4 +89,4 @@ Endpoints iniciais documentados:
 
 ## Estado funcional
 
-Ja existem configuracao do datasource, Flyway, OpenAPI, validacao e tratamento global de excecoes, configuracao inicial de seguranca, entidades de dominio e repositorio inicial de loja. As migrations ate V9 criam o schema e incluem constraints de isolamento e cupom. APIs completas de catalogo, autenticacao, checkout, pagamentos, frete, dashboard e storefront ainda precisam ser implementadas.
+Ja existem configuracao do datasource, Flyway, OpenAPI, validacao e tratamento global de excecoes, autenticacao JWT e autorizacao por perfil, cadastro/login de clientes, entidades de dominio e repositorio inicial de loja. As migrations versionadas criam o schema e incluem constraints de isolamento, autenticacao, tokens, perfis e associacao de contas de clientes. APIs completas de catalogo, checkout, pagamentos, frete, dashboard e storefront ainda precisam ser implementadas.

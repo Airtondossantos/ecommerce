@@ -121,6 +121,28 @@ public class Address {
         return recipientName;
     }
 
+    public void updateDetails(
+            String recipientName,
+            String street,
+            String number,
+            String complement,
+            String district,
+            String city,
+            String stateProvince,
+            String countryCode,
+            String postalCode
+    ) {
+        this.recipientName = recipientName.trim();
+        this.street = street.trim();
+        this.number = number.trim();
+        this.complement = complement == null || complement.isBlank() ? null : complement.trim();
+        this.district = district.trim();
+        this.city = city.trim();
+        this.stateProvince = stateProvince.trim();
+        this.countryCode = countryCode.trim().toUpperCase(java.util.Locale.ROOT);
+        this.postalCode = postalCode.trim();
+    }
+
     public String getStreet() {
         return street;
     }
